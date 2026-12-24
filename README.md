@@ -2,7 +2,7 @@
 
 Web app (utama untuk iPhone) buat counter pick hero dan rencana build item, menimbang hero teman, hero musuh, dan role.
 
-- **Draft**: isi 5 teman, 5 musuh, ban, dan posisi kamu.
+- **Draft**: isi 5 teman, 5 musuh, dan ban. Hero kamu ditandai sendiri, tidak ditebak.
 - **Pick hero**: peringkat hero per posisi beserta alasannya.
 - **Build item**: starting item, fase lane, core, late game, dan item khusus lawan tiap musuh.
 - **Musuh**: item penangkal dan hero yang ditakuti.

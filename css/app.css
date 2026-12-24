@@ -153,3 +153,4 @@ a{color:inherit}
 .inv li{display:grid;justify-items:center;align-content:start;gap:6px}.inv .itm{width:72px}
 .face i{background-image:var(--heroes)}.itm.has{background-image:var(--items)}
 .keep{position:fixed;left:0;top:0;width:1px;height:1px;opacity:.01;pointer-events:none}
+.who{margin:10px 0 18px}.who .on{background:var(--gold);color:#1a1406;font-weight:700}

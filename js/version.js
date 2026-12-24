@@ -1,1 +1,1 @@
-window.VERSION = {n: 7, at: '2026-12-24 17:34 WIB'};
+window.VERSION = {n: 8, at: '2026-12-24 22:06 WIB'};

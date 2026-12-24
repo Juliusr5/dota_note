@@ -2,20 +2,21 @@
 const {H, picks, build, share, threat, cost} = window.Engine, D = window.DATA, KB = window.KB, SPR = window.SPR;
 const $ = s => document.querySelector(s), POS = ['Carry', 'Mid', 'Offlane', 'Soft sup', 'Hard sup'], KEY = 'racik-draft-3', FRESH = 90 * 60e3;
 const wide = matchMedia('(min-width:900px)');
-const EMPTY = () => ({ally: Array(5).fill(null), enemy: Array(5).fill(null), ban: [], me: null});   // me: posisi kamu, null = belum dipilih
+const EMPTY = () => ({ally: Array(5).fill(null), enemy: Array(5).fill(null), ban: [], me: null});   // me: hero yang kamu tandai sendiri. Tidak pernah ditebak dan tidak dibawa ke draft lain
 let S = EMPTY(), tab = 'draft', view = 0, slot = ['ally', 0], auto = false, q = '', fpos = 0, many = 10, past = [];
 
 const clean = s => {
   const ok = k => H[k] ? k : null, five = a => Array.from({length: 5}, (_, i) => ok(a?.[i]));
-  return {ally: five(s?.ally), enemy: five(s?.enemy), ban: (s?.ban || []).filter(ok), me: [0, 1, 2, 3, 4].includes(s?.me) ? s.me : null};
+  const ally = five(s?.ally);
+  return {ally, enemy: five(s?.enemy), ban: (s?.ban || []).filter(ok), me: ok(s?.me) && ally.includes(s.me) ? s.me : null};
 };
-try { const v = JSON.parse(localStorage.getItem(KEY)); if (v) S = Date.now() - v.at < FRESH ? clean(v) : {...EMPTY(), me: clean(v).me};   // draft match lama tidak dibawa, posisi tetap diingat
-  else { const o = JSON.parse(localStorage.getItem('racik-draft-2')); if (o && Date.now() - o.at < FRESH) S = {...clean(o), me: null}; }   // versi lama menebak posisimu, jangan dibawa
+try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && Date.now() - v.at < FRESH) S = clean(v);   // draft match lama tidak dibawa
   localStorage.removeItem('racik-draft-1'); localStorage.removeItem('racik-draft-2'); } catch {}
-const home = () => S.me ?? Math.max(0, S.ally.findIndex(Boolean));
+const mark = k => S.me = S.me === k ? null : k;
+const home = () => Math.max(0, S.me ? S.ally.indexOf(S.me) : S.ally.findIndex(Boolean));
 view = home();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify({...S, at: Date.now()})); } catch {} };
-const change = fn => { past.push(JSON.stringify(S)); if (past.length > 40) past.shift(); const m = S.me; fn(); save(); if (S.me !== m || (S.me == null && !S.ally[view])) view = home(); draw(); };
+const change = fn => { past.push(JSON.stringify(S)); if (past.length > 40) past.shift(); const m = S.me; fn(); if (!S.ally.includes(S.me)) S.me = null; save(); if (S.me !== m || (S.me == null && !S.ally[view])) view = home(); draw(); };
 
 /* ---- potongan tampilan ---- */
 // Dua gambar besar (hero & item) dimuat sekali ke memori lalu dipakai semua ikon lewat variabel CSS.
@@ -48,15 +49,15 @@ function drawTabs() {
   for (const v of document.querySelectorAll('.view')) v.classList.toggle('on', v.id === 'v-' + tab);
 }
 function drawDraft() {
-  const side = t => S[t].map((k, i) => `<button class="slot ${k ? '' : 'empty'} ${t === 'ally' && i === S.me ? 'me' : ''}" data-slot="${t},${i}" aria-label="${t === 'ally' ? POS[i] : 'Musuh ' + (i + 1)}: ${k ? H[k].n : 'kosong'}">
-    ${face(k)}<span class="nm">${k ? H[k].n : 'Pilih'}</span>${t === 'ally' ? `<span class="po">${i === S.me ? 'Kamu' : POS[i]}</span>` : ''}</button>`).join('');
-  const n = S.enemy.filter(Boolean).length, mine = S.me != null && S.ally[S.me], any = [...S.ally, ...S.enemy, ...S.ban].some(Boolean);
+  const side = t => S[t].map((k, i) => `<button class="slot ${k ? '' : 'empty'} ${t === 'ally' && k && k === S.me ? 'me' : ''}" data-slot="${t},${i}" aria-label="${t === 'ally' ? POS[i] : 'Musuh ' + (i + 1)}: ${k ? H[k].n : 'kosong'}">
+    ${face(k)}<span class="nm">${k ? H[k].n : 'Pilih'}</span>${t === 'ally' ? `<span class="po">${k && k === S.me ? 'Kamu' : POS[i]}</span>` : ''}</button>`).join('');
+  const n = S.enemy.filter(Boolean).length, mine = S.me, team = S.ally.filter(Boolean), any = [...S.ally, ...S.enemy, ...S.ban].some(Boolean);
   $('#v-draft').innerHTML = `<div class="board">
     <div class="side ally"><header><div><h1>Racik Draft</h1><p class="small ver">Versi ${VERSION.n} · patch ${D.patch}</p></div>${any ? '<button class="txt" data-act="reset">Kosongkan</button>' : ''}</header><div class="five">${side('ally')}</div></div>
     <div class="side enemy"><header><h2>Tim musuh</h2><span class="small">${n}/5 terisi</span></header><div class="five">${side('enemy')}</div></div></div>
     <div class="block">
-      <h3>Kamu main posisi apa?</h3><p class="dim small">${S.me == null ? 'Belum dipilih. Boleh dilewati kalau cuma mau lihat draft.' : 'Ketuk lagi untuk membatalkan.'}</p><div class="seg">${POS.map((p, i) => `<button data-me="${i}" class="${S.me === i ? 'on' : ''}" aria-pressed="${S.me === i}">${p}</button>`).join('')}</div>
-      ${any ? `<button class="go" data-home="1" data-tab="${mine ? 'item' : 'pick'}">${mine ? 'Lihat build ' + H[mine].n : S.me == null ? 'Lihat saran hero' : 'Cari hero ' + POS[S.me] + ' terbaik'}</button>` : '<button class="go" data-slot="enemy,0">Mulai isi hero musuh</button>'}
+      ${team.length ? `<h3>Kamu pakai yang mana?</h3><p class="dim small">${mine ? 'Ketuk lagi untuk membatalkan.' : 'Belum ditandai. Boleh dilewati.'}</p><div class="mini who">${team.map(k => `<button data-own="${k}" class="${mine === k ? 'on' : ''}" aria-pressed="${mine === k}">${face(k)}${H[k].n}</button>`).join('')}</div>` : ''}
+      ${any ? `<button class="go" data-home="1" data-tab="${mine ? 'item' : 'pick'}">${mine ? 'Lihat build ' + H[mine].n : 'Lihat saran hero'}</button>` : '<button class="go" data-slot="enemy,0">Mulai isi hero musuh</button>'}
       <div class="acts"><button data-act="undo" ${past.length ? '' : 'disabled'}>Urungkan</button><button data-act="swap">Tukar tim</button><button data-act="copy">Salin</button></div></div>
     <div class="block"><h3>Kena ban</h3><div class="bans">${S.ban.map(k => `<button data-unban="${k}" aria-label="Hapus ban ${H[k].n}">${face(k)}</button>`).join('')}<button class="add" data-slot="ban,0">Tambah ban</button></div></div>
     ${read()}
@@ -88,7 +89,7 @@ const inventory = b => { const g = b.bag, cells = [...g.end, ...g.small].slice(0
     <p class="small" style="margin-top:12px">${g.shoe ? `Sepatu <b>tidak dijual</b>, ${nm(g.shoe)} tetap makan 1 slot.` : `${nm(g.sold)} dijual <b>paling akhir</b>, baru setelah 6 item besar siap dibeli. Sebelum itu tetap dipakai.`}${g.eaten ? " Aghanim's Scepter dimakan jadi Blessing, jadi tidak makan slot." : ''}</p></section>`; };
 const line = (r, big) => `<li class="it">${icon(r.id, big ? 'big' : '')}<div><strong>${nm(r.id)}</strong><span class="${r.draft ? 'good' : 'dim'} small">${cap(r.why) || 'Build inti hero'}</span>${slotNote(r)}</div><span class="g">${cost(r.id) || 'Gratis'}</span></li>`;
 function drawItem() {
-  const b = build(S, view + 1), chips = `<div class="chips">${S.ally.map((k, i) => `<button data-view="${i}" class="slot ${k ? '' : 'empty'} ${i === view ? 'act' : ''}" aria-pressed="${i === view}">${face(k)}<span class="po">${i === S.me ? 'Kamu' : POS[i]}</span></button>`).join('')}</div>`;
+  const b = build(S, view + 1), chips = `<div class="chips">${S.ally.map((k, i) => `<button data-view="${i}" class="slot ${k ? '' : 'empty'} ${i === view ? 'act' : ''}" aria-pressed="${i === view}">${face(k)}<span class="po">${k && k === S.me ? 'Kamu' : POS[i]}</span></button>`).join('')}</div>`;
   let h = `<div class="top"><h1>${b ? 'Build ' + b.h.n : 'Build item'}</h1><p>${b ? 'Rencana dari menit 0. Tulisan hijau: dipilih karena draft ini.' : 'Pilih teman yang mau dilihat build-nya.'}</p>${chips}</div>`;
   if (!b) h += `<p class="none">Slot ${POS[view]} masih kosong.</p><div class="pad"><button class="go" data-tab="pick">Cari hero ${POS[view]}</button></div>`;
   else {
@@ -128,11 +129,11 @@ function drawPicker(full) {
     $('#q').onkeydown = e => { if (e.key === 'Enter') { const b = el.querySelector('.grid button:not(:disabled)'); if (q && b) b.click(); else e.target.blur(); } };
   }
   el.querySelector('.hd').className = 'hd ' + t;
-  $('#pt').textContent = t === 'ban' ? 'Ban hero' : t === 'ally' ? auto ? 'Teman berikutnya' : i === S.me ? `Hero kamu: ${POS[i]}` : `Teman: ${POS[i]}` : auto ? 'Musuh berikutnya' : `Musuh ${i + 1}`;
+  $('#pt').textContent = t === 'ban' ? 'Ban hero' : t === 'ally' ? auto ? 'Teman berikutnya' : `Tim kamu: ${POS[i]}` : auto ? 'Musuh berikutnya' : `Musuh ${i + 1}`;
   el.querySelector('.strip').innerHTML = ['ally', 'enemy'].flatMap(a => S[a].map((k, n) => `<button data-slot="${a},${n}" class="${a === t && n === i && !(auto && t === 'ally') ? 'on' : ''}" aria-label="${a === 'ally' ? POS[n] : 'Musuh ' + (n + 1)}: ${k ? H[k].n : 'kosong'}">${k ? face(k) : '<span class="face e"></span>'}</button>`)).join('');
   el.querySelector('.pos').innerHTML = ['Semua', 'Carry', 'Mid', 'Off', 'Sup 4', 'Sup 5'].map((p, n) => `<button data-fpos="${n}" class="${fpos === n ? 'on' : ''}" aria-pressed="${fpos === n}">${p}</button>`).join('');
   const cur = t === 'ally' && S.ally[i];
-  el.querySelector('.own').innerHTML = cur ? `<div class="note"><div class="rowx"><h3>${H[cur].n}</h3><button class="txt ${S.me === i ? 'isme' : ''}" data-act="mine" aria-pressed="${S.me === i}">${S.me === i ? 'Ini aku ✓' : 'Ini aku'}</button></div>
+  el.querySelector('.own').innerHTML = cur ? `<div class="note"><div class="rowx"><h3>${H[cur].n}</h3><button class="txt ${S.me === cur ? 'isme' : ''}" data-act="mine" aria-pressed="${S.me === cur}">${S.me === cur ? 'Ini aku ✓' : 'Ini aku'}</button></div>
     <p class="small dim">Pindahkan ke posisi</p><div class="seg" style="margin:0">${POS.map((p, n) => `<button data-move="${n}" class="${n === i ? 'on' : ''}" aria-pressed="${n === i}">${p}</button>`).join('')}</div></div><p class="lab" style="margin-bottom:10px">Atau ganti hero</p>` : '';
   grid();
 }
@@ -143,13 +144,13 @@ function grid() {
   const r = Object.values(H).filter(h => w || !fpos || h.pos.includes(fpos)).map(h => [rate(h), h]).filter(x => x[0]).sort((a, b) => b[0] - a[0] || a[1].n.localeCompare(b[1].n));
   $('#picker .grid').innerHTML = (cur && slot[0] !== 'ban' && !w ? '<button data-act="clear"><span class="face"><b>×</b></span>Kosongkan slot</button>' : '') + r.map(([, h]) => `<button data-choose="${h.k}" ${used.has(h.k) ? 'disabled' : ''}>${face(h.k)}${h.n}</button>`).join('') || '<p class="dim">Hero tidak ketemu.</p>';
 }
-// Taruh teman di posisi yang wajar untuk hero itu, bukan asal slot pertama. Slot "Kamu" tidak pernah diisi otomatis.
+// Taruh teman di posisi yang wajar untuk hero itu, bukan asal slot pertama.
 function spot(k, i) {
-  const open = n => !S.ally[n] && n !== S.me, want = H[k].pos.map(p => p - 1);
-  if (!auto && (S.ally[i] || i === S.me || want.includes(i))) return i;
+  const open = n => !S.ally[n], want = H[k].pos.map(p => p - 1);
+  if (!auto && (S.ally[i] || want.includes(i))) return i;
   return want.find(open) ?? (open(i) ? i : [4, 3, 2, 1, 0].find(open) ?? i);
 }
-const nextEmpty = t => S[t].findIndex((k, n) => !k && !(t === 'ally' && n === S.me));
+const nextEmpty = t => S[t].findIndex(k => !k);
 function choose(k) {
   const [t, i] = slot, at = t === 'ally' ? spot(k, i) : i;
   change(() => { if (t === 'ban') S.ban.push(k); else S[t][at] = k; });
@@ -157,7 +158,7 @@ function choose(k) {
   q = ''; $('#q').value = '';
   if (t !== 'ban') {
     const o = t === 'ally' ? 'enemy' : 'ally', to = nextEmpty(t) >= 0 ? t : nextEmpty(o) >= 0 ? o : null;
-    if (!to) { close(); return toast(S.me != null && !S.ally[S.me] ? 'Tinggal hero kamu' : 'Draft lengkap'); }
+    if (!to) { close(); return toast('Draft lengkap'); }
     slot = [to, nextEmpty(to)]; auto = true;
   }
   drawPicker(); $('#picker .sc').scrollTop = 0;
@@ -165,7 +166,7 @@ function choose(k) {
 // Pindah posisi: tukar isi dua slot, tanda "Kamu" ikut heronya
 function move(to) {
   const i = slot[1];
-  change(() => { [S.ally[i], S.ally[to]] = [S.ally[to], S.ally[i]]; if (S.me === i) S.me = to; else if (S.me === to) S.me = i; });
+  change(() => { [S.ally[i], S.ally[to]] = [S.ally[to], S.ally[i]]; });
   slot = ['ally', to]; drawPicker();
 }
 function detail(k) {
@@ -188,9 +189,9 @@ document.addEventListener('click', e => {
   if (d.tab) go(d.tab);
   else if (d.slot) { const [t, i] = d.slot.split(','); slot = [t, +i]; auto = false; const was = $('#picker').hidden; if (was) { q = ''; fpos = 0; } open($('#picker')); drawPicker(was); if (was || t !== 'ban') $('#picker .sc').scrollTop = 0; }
   else if (d.choose) choose(d.choose);
-  else if (d.me) { change(() => S.me = S.me === +d.me ? null : +d.me); view = home(); many = 10; draw(); }
+  else if (d.own) { change(() => mark(d.own)); view = home(); many = 10; draw(); }
   else if (d.move) move(+d.move);
-  else if (d.act === 'mine') { change(() => S.me = S.me === slot[1] ? null : slot[1]); view = home(); many = 10; draw(); drawPicker(); }
+  else if (d.act === 'mine') { change(() => mark(S.ally[slot[1]])); view = home(); many = 10; draw(); drawPicker(); }
   else if (d.view) { view = +d.view; many = 10; drawPick(); drawItem(); }
   else if (d.fpos) { fpos = +d.fpos; drawPicker(); $('#picker .sc').scrollTop = 0; }
   else if (d.hero) { detail(d.hero); $('#detail .sc').scrollTop = 0; }
@@ -206,7 +207,7 @@ document.addEventListener('click', e => {
   else if (d.act === 'reset') { change(() => { S.ally = Array(5).fill(null); S.enemy = Array(5).fill(null); S.ban = []; }); $('#v-draft').scrollTop = 0; toast('Draft dikosongkan. Urungkan kalau salah pencet'); }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
-const land = () => { if (wide.matches && tab === 'draft') { tab = S.me != null && S.ally[S.me] ? 'item' : 'pick'; drawTabs(); } };
+const land = () => { if (wide.matches && tab === 'draft') { tab = S.me ? 'item' : 'pick'; drawTabs(); } };
 wide.addEventListener('change', land);
 
 const hot = window.claude?.hot;
