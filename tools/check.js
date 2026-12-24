@@ -28,6 +28,8 @@ for (let n = 0; n < 600; n++) {
     const b = build(d, p), all = b.phases.slice(2).flatMap(x => x[2].map(i => i.id));
     assert.equal(new Set(all).size, all.length, all.join());
     assert(all.length >= 4, b.h.k + ' ' + all);
+    assert(b.bag.end.length + b.bag.small.length <= 6, 'slot > 6 ' + b.h.k);
+    for (const r of b.phases.flatMap(x => x[2])) if (r.sell?.some(k => all.includes(k) && b.bag.end.includes(k))) assert.fail('dijual tapi masih ada ' + b.h.k);
     const c = b.phases[0][2].reduce((t, i) => t + DATA.items[i.id].c * (i.q || 1), 0);
     if (c > 600) { over++; if (over < 4) console.log('modal', c, b.h.k, p, b.phases[0][2].map(i => i.id)); }
   }

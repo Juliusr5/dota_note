@@ -22,7 +22,7 @@ for h in heroes.values():
     H[k] = {"id": h["id"], "n": NAMES.get(k, h["localized_name"]), "a": h["primary_attr"],
             "melee": h["attack_type"] == "Melee",
             "al": sorted(set(h.get("aliases") or []) | set(ALIAS.get(k, [])) | {k})}
-I = {k: {"n": v["dname"], "c": v["cost"] or 0} for k, v in items.items()
+I = {k: {"n": v["dname"], "c": v["cost"] or 0} | ({"p": [c for c in v["components"] if c]} if v.get("components") else {}) for k, v in items.items()
      if v.get("dname") and v.get("cost") is not None and not k.startswith("recipe")}
 out = {"patch": patches[-1]["name"], "heroes": dict(sorted(H.items(), key=lambda t: t[1]["n"])), "items": I}
 text = json.dumps(out, ensure_ascii=False, separators=(",", ":")).replace("},", "},\n")

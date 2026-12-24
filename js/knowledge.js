@@ -45,7 +45,7 @@ pudge|4,3|mg T lock bkb tgt shred heal slow init|phase blink force shroud aghs|l
 razor|1,3,2|ph R T dis tgt pas slow|phase sny bkb aghs satanic skadi|morphling pugna sniper arc_warden|dark_seer dazzle centaur
 sand_king|3,4|mg init lock aoe tf inv dot|arcane blink force aghs shiva|slardar rubick silencer templar_assassin life_stealer|dark_seer enigma magnataur
 storm_spirit|2|mg C mob lock mana init|treads orchid kns bkb hex shiva|antimage nyx_assassin doom_bringer silencer lion skywrath_mage|spirit_breaker vengefulspirit keeper_of_the_light
-sven|1|ph R T lock aoe burst buff slow late|treads mom echo blink bkb daed|oracle shadow_demon venomancer windrunner life_stealer|magnataur wisp crystal_maiden
+sven|1|ph R T lock aoe burst buff slow late|treads mom blink bkb echo daed|oracle shadow_demon venomancer windrunner life_stealer|magnataur wisp crystal_maiden
 tiny|2,4,1|ph mg R lock burst init aoe slow|phase blink echo bkb daed|shredder juggernaut life_stealer phantom_lancer viper|wisp centaur vengefulspirit
 vengefulspirit|5,4|ph lock bkb tgt arm sav sq|tranq solar force aghs lotus|bristleback naga_siren phantom_lancer huskar|drow_ranger luna templar_assassin
 windrunner|2,4,3|ph R mob lock eva tgt rng|phase mael bkb blink daed mkb|phantom_lancer spectre bristleback legion_commander night_stalker|shadow_shaman magnataur beastmaster

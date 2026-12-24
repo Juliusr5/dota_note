@@ -92,7 +92,6 @@ window.Engine = (() => {
     if (pos >= 4) { r.add('S'); if (has(h, 'T')) r.add('T'); return r; }
     if (pos === 3) r.add('T');
     if (has(h, 'R')) r.add('R'); else if (has(h, 'C')) r.add('C');
-    if (has(h, 'T')) r.add('T');
     if (!r.size) r.add(has(h, 'mg') ? 'C' : 'T');
     return r;
   }
@@ -140,6 +139,37 @@ window.Engine = (() => {
     mekansm:['guardian_greaves'], basher:['abyssal_blade'], diffusal_blade:['disperser'], witch_blade:['devastator'], echo_sabre:['harpoon'],
     vladmir:['ristuls_devotion'], kaya:['kaya_and_sange','yasha_and_kaya'], invis_sword:['silver_edge'], force_staff:['hurricane_pike'], ghost:['ethereal_blade','crellas_crozier']};
   const boots = ['power_treads','phase_boots','arcane_boots','tranquil_boots'];
+
+  /* ---- 6 slot inventory ----
+     Jalankan urutan belinya: komponen melebur ke item jadi, dan kalau slot lebih dari 6 tentukan apa yang dilepas.
+     Setiap baris mendapat: sell (yang dijual), from (yang melebur), eat (Aghanim dimakan), n (slot terpakai). */
+  const USE = new Set('tango flask clarity faerie_fire enchanted_mango blood_grenade ward_observer ward_sentry smoke_of_deceit dust gem aghanims_shard moon_shard'.split(' '));
+  const SMALL = 'branches quelling_blade gauntlets slippers mantle circlet infused_raindrop magic_stick bottle wraith_band bracer null_talisman magic_wand'.split(' ');
+  // Item awal yang nilainya turun di late game. Dijual lebih dulu daripada sepatu.
+  const EARLY = 'mask_of_madness vanguard hand_of_midas dragon_lance ancient_janggo echo_sabre armlet maelstrom vladmir witch_blade diffusal_blade orchid blade_mail spirit_vessel aether_lens rod_of_atos kaya'.split(' ');
+  const parts = k => (D.items[k]?.p || []).flatMap(c => [c, ...parts(c)]);
+  function slots(phases) {
+    let hold = []; const drop = k => hold.splice(hold.indexOf(k), 1);
+    for (const p of phases) for (const r of p[2]) {
+      if (USE.has(r.id)) continue;
+      for (let q = r.q || 1; q--;) {
+        const from = parts(r.id).filter(c => hold.includes(c) && (drop(c), true));
+        if (from.length) r.from = [...new Set([...(r.from || []), ...from])];
+        hold.push(r.id);
+        while (hold.length > 6) {
+          const small = SMALL.find(k => hold.includes(k) && k !== r.id) || EARLY.find(k => hold.includes(k) && k !== r.id);
+          if (!small && hold.includes('ultimate_scepter') && r.id !== 'ultimate_scepter') { drop('ultimate_scepter'); r.eat = true; continue; }
+          const out = small || hold.find(k => boots.includes(k)) || hold[0];
+          drop(out); (r.sell ||= []).push(out);
+        }
+      }
+      r.n = hold.length;
+    }
+    const shoe = hold.find(k => boots.includes(k) || /boots|greaves/.test(k)), eaten = phases.some(p => p[2].some(r => r.eat));
+    const sold = phases.flatMap(p => p[2]).flatMap(r => r.sell || []).find(k => boots.includes(k));
+    // Sepatu di kiri atas seperti di game, slot kecil sisanya dibuang dari tampilan akhir
+    return {end: [...(shoe ? [shoe] : []), ...hold.filter(k => k !== shoe && !SMALL.includes(k))], small: hold.filter(k => SMALL.includes(k)), eaten, shoe, sold};
+  }
 
   function build(draft, pos) {
     const h = H[draft.ally[pos - 1]]; if (!h) return null;
@@ -209,9 +239,11 @@ window.Engine = (() => {
     const prey = foes.filter(e => beats(h, e) >= 2).slice(0, 2);
     for (const e of prey) tips.push(`Incar ${e.n}${because(h, e) ? ': ' + because(h, e) : ', kamu unggul lawan dia'}.`);
     if (cnt('mb').length && has(h, 'mana')) tips.push(`Mana kamu diincar ${names(cnt('mb'))}. Pakai spell sebelum terkuras.`);
+    const phases = [['Starting item', 'Modal awal 600', start], ['Fase lane', 'Menit 0–10', lane], ['Item pertama', 'Menit 10–20', mid], ['Kunci teamfight', 'Menit 20–35', main], ['Late game', 'Menit 35+', end]].filter(p => p[2].length);
+    const bag = slots(phases);
     // Per musuh: apa yang bisa dibeli hero ini khusus untuk dia
     const vs = duels.map(({e, list}) => ({e, list: list.filter(x => !taken(x)).sort((a, b) => plan.includes(b.id) - plan.includes(a.id) || b.w - a.w).slice(0, 3).map(x => ({id: x.id, why: x.why, inPlan: plan.includes(x.id)}))})).filter(x => x.list.length);
-    return {h, pos, tips, alt, vs, phases: [['Starting item', 'Modal awal 600', start], ['Fase lane', 'Menit 0–10', lane], ['Item pertama', 'Menit 10–20', mid], ['Kunci teamfight', 'Menit 20–35', main], ['Late game', 'Menit 35+', end]].filter(p => p[2].length)};
+    return {h, pos, tips, alt, vs, bag, phases};
   }
 
   // Siapa membeli item tim, dibaca dari build yang benar-benar disarankan supaya tidak pernah bertentangan

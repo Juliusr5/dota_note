@@ -68,17 +68,23 @@ function drawPick() {
       <button class="add" data-take="${x.h.k}">Pilih</button><ul>${why(x) || '<li class="dim">Netral untuk draft ini</li>'}</ul></article>`).join('') + (many < r.length ? '<button class="more" data-act="more">Tampilkan lebih banyak</button>' : '')
     : '<p class="none">Isi minimal satu hero di tab Draft. Sarannya langsung muncul di sini.</p>'}`;
 }
-const line = (r, big) => `<li class="it">${icon(r.id, big ? 'big' : '')}<div><strong>${nm(r.id)}</strong><span class="${r.draft ? 'good' : 'dim'} small">${cap(r.why) || 'Build inti hero'}</span></div><span class="g">${cost(r.id) || 'Gratis'}</span></li>`;
+const list = a => a.map(nm).join(' dan ');
+const slotNote = r => [r.from?.length && `<span class="sl">${list(r.from)} melebur ke item ini</span>`, r.eat && '<span class="sl">Slot penuh: jadikan Aghanim\'s Blessing, efeknya permanen dan slotnya kosong</span>',
+  r.sell?.length && `<span class="sl out">Slot penuh: jual ${list(r.sell)}</span>`].filter(Boolean).join('');
+const inventory = b => { const g = b.bag, cells = [...g.end, ...g.small].slice(0, 6);
+  return `<section class="phase"><header><h2>6 slot akhirmu</h2><span class="dim small">Target late game</span></header><ul class="inv">${Array.from({length: 6}, (_, i) => cells[i] ? `<li>${icon(cells[i])}<span>${nm(cells[i])}</span></li>` : '<li><span class="itm"></span><span class="dim">Bebas</span></li>').join('')}</ul>
+    <p class="small" style="margin-top:12px">${g.shoe ? `Sepatu <b>tidak dijual</b>, ${nm(g.shoe)} tetap makan 1 slot.` : `${nm(g.sold)} dijual <b>paling akhir</b>, baru setelah 6 item besar siap dibeli. Sebelum itu tetap dipakai.`}${g.eaten ? " Aghanim's Scepter dimakan jadi Blessing, jadi tidak makan slot." : ''}</p></section>`; };
+const line = (r, big) => `<li class="it">${icon(r.id, big ? 'big' : '')}<div><strong>${nm(r.id)}</strong><span class="${r.draft ? 'good' : 'dim'} small">${cap(r.why) || 'Build inti hero'}</span>${slotNote(r)}</div><span class="g">${cost(r.id) || 'Gratis'}</span></li>`;
 function drawItem() {
   const b = build(S, view + 1), chips = `<div class="chips">${S.ally.map((k, i) => `<button data-view="${i}" class="slot ${k ? '' : 'empty'} ${i === view ? 'act' : ''}" aria-pressed="${i === view}">${face(k)}<span class="po">${i === S.me ? 'Kamu' : POS[i]}</span></button>`).join('')}</div>`;
   let h = `<div class="top"><h1>${b ? 'Build ' + b.h.n : 'Build item'}</h1><p>${b ? 'Rencana dari menit 0. Tulisan hijau: dipilih karena draft ini.' : 'Pilih teman yang mau dilihat build-nya.'}</p>${chips}</div>`;
   if (!b) h += `<p class="none">Slot ${POS[view]} masih kosong.</p><div class="pad"><button class="go" data-tab="pick">Cari hero ${POS[view]}</button></div>`;
   else {
-    h += b.phases.map(([t, m, r], i) => `<section class="phase"><header><h2>${t}</h2><span class="dim small">${m}</span></header>
-      ${i > 1 ? `<ul>${r.map(x => line(x, true)).join('')}</ul>` : `<ul class="start">${r.map(x => `<li>${icon(x.id)}<span>${nm(x.id)}${x.q > 1 ? ' ×' + x.q : ''}</span></li>`).join('')}</ul>${r.filter(x => x.why).map(x => `<p class="small good" style="margin-top:10px">${nm(x.id)}: ${x.why}.</p>`).join('')}`}</section>`).join('');
+    h += inventory(b) + b.phases.map(([t, m, r], i) => `<section class="phase"><header><h2>${t}</h2><span class="dim small">${m}</span></header>
+      ${i > 1 ? `<ul>${r.map(x => line(x, true)).join('')}</ul>` : `<ul class="start">${r.map(x => `<li>${icon(x.id)}<span>${nm(x.id)}${x.q > 1 ? ' ×' + x.q : ''}</span></li>`).join('')}</ul>${r.filter(x => x.why).map(x => `<p class="small good" style="margin-top:10px">${nm(x.id)}: ${x.why}.</p>`).join('')}${r.filter(x => x.sell).map(x => `<p class="small" style="margin-top:8px"><b>${nm(x.id)}</b>${slotNote(x)}</p>`).join('')}`}</section>`).join('');
     if (b.vs.length) h += `<section class="phase"><h2>Khusus lawan tiap musuh</h2><p class="dim small" style="margin-top:6px">Item yang cocok untuk ${b.h.n} sebagai ${POS[view]}. Bertanda hijau sudah masuk build.</p>${b.vs.map(v => `<div class="vs"><button data-hero="${v.e.k}" aria-label="Detail ${v.e.n}">${face(v.e.k)}</button><div><h3>${v.e.n}</h3><ul>${v.list.map(x => `<li>${icon(x.id)}<span><b class="${x.inPlan ? 'good' : ''}">${nm(x.id)}</b><br><span class="small dim">${x.why[0].toUpperCase() + x.why.slice(1)}</span></span></li>`).join('')}</ul></div></div>`).join('')}</section>`;
     if (b.tips.length) h += `<section class="phase"><h2 style="margin-bottom:10px">Ingat di game ini</h2><ul class="note">${b.tips.map(t => `<li>${t}</li>`).join('')}</ul></section>`;
-    if (b.alt.length) h += `<section class="phase"><header><h2>Kalau perlu ganti</h2><span class="dim small">Situasional</span></header><ul>${b.alt.map(x => line(x)).join('')}</ul></section>`;
+    if (b.alt.length) h += `<section class="phase"><header><h2>Kalau perlu ganti</h2><span class="dim small">Situasional</span></header><p class="dim small">Gantikan item yang belum dibeli, bukan ditambah ke 6 slot.</p><ul>${b.alt.map(x => line(x)).join('')}</ul></section>`;
   }
   const t = share(S);
   if (t.length) h += `<section class="phase"><h2 style="margin-bottom:8px">Pembagian item tim</h2><p class="dim small">Sudah dibagi supaya tidak ada yang beli dobel percuma.</p><ul>${t.map(o => `<li class="it">${icon(o.id)}<div><strong>${nm(o.id)}</strong><span class="small">${o.h.map(x => x.n).join(' dan ')}</span></div></li>`).join('')}</ul></section>`;
