@@ -27,6 +27,7 @@ python3 tools/build_data.py      # hero, item, harga
 python3 tools/build_sprites.py   # gambar (butuh pillow)
 python3 tools/fetch_wiki.py      # counter wiki, ability lama dibuang
 python3 tools/fetch_stats.py     # statistik, sekitar 3 menit
+python3 tools/release.py         # naikkan versi, wajib tiap perubahan
 node tools/check.js              # cek semua data dan aturan
 ```
 Hero baru perlu ditambah sendiri di `knowledge.js` dan `duel.js`; `check.js` akan memberi tahu kalau ada yang kurang.

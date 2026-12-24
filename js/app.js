@@ -39,7 +39,7 @@ function drawDraft() {
     ${face(k)}<span class="nm">${k ? H[k].n : 'Pilih'}</span>${t === 'ally' ? `<span class="po">${i === S.me ? 'Kamu' : POS[i]}</span>` : ''}</button>`).join('');
   const n = S.enemy.filter(Boolean).length, mine = S.ally[S.me], any = [...S.ally, ...S.enemy, ...S.ban].some(Boolean);
   $('#v-draft').innerHTML = `<div class="board">
-    <div class="side ally"><header><h1>Racik Draft</h1>${any ? '<button class="txt" data-act="reset">Kosongkan</button>' : `<span class="small">Data ${D.patch}</span>`}</header><div class="five">${side('ally')}</div></div>
+    <div class="side ally"><header><div><h1>Racik Draft</h1><p class="small ver">Versi ${VERSION.n} · patch ${D.patch}</p></div>${any ? '<button class="txt" data-act="reset">Kosongkan</button>' : ''}</header><div class="five">${side('ally')}</div></div>
     <div class="side enemy"><header><h2>Tim musuh</h2><span class="small">${n}/5 terisi</span></header><div class="five">${side('enemy')}</div></div></div>
     <div class="block">
       <h3>Posisi kamu</h3><div class="seg">${POS.map((p, i) => `<button data-me="${i}" class="${S.me === i ? 'on' : ''}" aria-pressed="${S.me === i}">${p}</button>`).join('')}</div>
@@ -47,6 +47,7 @@ function drawDraft() {
       <div class="acts"><button data-act="undo" ${past.length ? '' : 'disabled'}>Urungkan</button><button data-act="swap">Tukar tim</button><button data-act="copy">Salin</button></div></div>
     <div class="block"><h3>Kena ban</h3><div class="bans">${S.ban.map(k => `<button data-unban="${k}" aria-label="Hapus ban ${H[k].n}">${face(k)}</button>`).join('')}<button class="add" data-slot="ban,0">Tambah ban</button></div></div>
     ${read()}
+    <div class="block"><h3>Versi ${VERSION.n}</h3><p class="dim small">Dibuat ${VERSION.at}</p><button class="more" style="width:100%;margin:10px 0 0" data-act="update">Cek versi terbaru</button></div>
     <p class="block dim small">Counter hero dan item sebagian dirangkum dari <a href="https://dota2.fandom.com" target="_blank" rel="noopener">Dota 2 Wiki</a> (CC BY-SA). Data hero dan statistik dari OpenDota. Bukan produk resmi Valve.</p>`;
 }
 function read() {
@@ -155,6 +156,7 @@ document.addEventListener('click', e => {
   else if (d.act === 'close') close();
   else if (d.act === 'more') { many += 15; drawPick(); }
   else if (d.act === 'copy') copy();
+  else if (d.act === 'update') update();
   else if (d.act === 'clear') { change(() => S[slot[0]][slot[1]] = null); drawPicker(); }
   else if (d.act === 'undo') { const v = past.pop(); if (v) { S = clean(JSON.parse(v)); save(); view = S.me; draw(); } }
   else if (d.act === 'swap') change(() => [S.ally, S.enemy] = [S.enemy, S.ally]);
@@ -168,5 +170,21 @@ const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({S, tab, view}));
 const start = d => { if (d?.S) { S = clean(d.S); tab = d.tab || tab; view = d.view | 0; } draw(); land(); };
 hot?.ready ? hot.ready(start) : start(hot?.data);
-if ('serviceWorker' in navigator && location.protocol === 'https:' && window.top === window && !window.claude) navigator.serviceWorker.register('sw.js').catch(() => {});
+const hosted = location.protocol.startsWith('http') && window.top === window && !window.claude;
+let reg;
+if ('serviceWorker' in navigator && hosted) {
+  navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then(r => { reg = r; r.update().catch(() => {}); }).catch(() => {});
+  // iPhone membekukan app di latar belakang, jadi cek lagi tiap kali app dibuka kembali
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) reg?.update().catch(() => {}); });
+}
+async function update() {
+  if (!hosted) return toast('Versi ' + VERSION.n);
+  try {
+    const t = await (await fetch('js/version.js?t=' + Date.now(), {cache: 'no-store'})).text(), n = +t.match(/n: (\d+)/)[1];
+    if (n === VERSION.n) return toast(`Sudah terbaru, versi ${n}`);
+    toast(`Memuat versi ${n}`);
+    await reg?.update().catch(() => {});
+    setTimeout(() => location.replace(location.pathname + '?v=' + n), 1200);
+  } catch { toast('Tidak ada sinyal, coba lagi'); }
+}
 }

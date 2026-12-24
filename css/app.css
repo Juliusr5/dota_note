@@ -143,3 +143,4 @@ input::placeholder{color:#cfc9bc}
 .vs:last-child{border:0}.vs ul{display:grid;gap:8px;margin-top:8px}.vs li{display:flex;gap:10px;line-height:1.25}.vs .itm{width:44px;align-self:flex-start}
 .rk{display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;padding:8px 0;align-items:center;line-height:1.25}
 a{color:inherit}
+.side .ver{margin-top:4px;opacity:.85}
