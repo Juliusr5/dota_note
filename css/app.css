@@ -43,7 +43,7 @@ button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulati
 .side{padding:16px var(--r) 18px var(--l)}
 .side.ally{background:linear-gradient(var(--rad),var(--rad2));padding-top:calc(var(--t) + 14px)}
 .side.enemy{background:linear-gradient(var(--dire2),var(--dire))}
-.side header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.side header{min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
 .five{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 .slot{display:block;width:100%;text-align:center;font-size:13px;line-height:1.15;font-weight:700}
 .slot .face{margin-bottom:5px;box-shadow:0 3px 0 #0006}
@@ -60,7 +60,7 @@ button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulati
 .seg button{height:44px;border-radius:9px;font-size:14px;font-weight:700;color:var(--dim)}
 .seg .on{background:var(--gold);color:#201a08}
 .go{display:block;width:100%;min-height:52px;border-radius:14px;background:var(--gold);color:#201a08;font-weight:800;font-size:18px;margin-top:18px;padding:0 16px}
-.acts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:18px}
+.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:18px}
 .acts button{min-height:46px;border-radius:12px;background:var(--up);font-weight:700;font-size:14px}
 .acts :disabled{opacity:.4}
 .bans{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}

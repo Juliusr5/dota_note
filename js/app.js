@@ -1,18 +1,19 @@
 {
 const {H, picks, build, share, threat, cost} = window.Engine, D = window.DATA, KB = window.KB, SPR = window.SPR;
-const $ = s => document.querySelector(s), POS = ['Carry', 'Mid', 'Offlane', 'Soft sup', 'Hard sup'], KEY = 'racik-draft-1';
+const $ = s => document.querySelector(s), POS = ['Carry', 'Mid', 'Offlane', 'Soft sup', 'Hard sup'], KEY = 'racik-draft-2', FRESH = 90 * 60e3;
 const wide = matchMedia('(min-width:900px)');
-const SAMPLE = {ally: ['juggernaut', null, 'bristleback', null, 'crystal_maiden'], enemy: ['slark', 'windrunner', 'doom_bringer', 'shadow_shaman', 'riki'], ban: [], me: 2, sample: true};
-let S = structuredClone(SAMPLE), tab = 'draft', view = 0, slot = ['ally', 1], q = '', fpos = 0, many = 10, past = [];
+const EMPTY = () => ({ally: Array(5).fill(null), enemy: Array(5).fill(null), ban: [], me: 0});
+let S = EMPTY(), tab = 'draft', view = 0, slot = ['ally', 1], q = '', fpos = 0, many = 10, past = [];
 
 const clean = s => {
   const ok = k => H[k] ? k : null, five = a => Array.from({length: 5}, (_, i) => ok(a?.[i]));
-  return {ally: five(s?.ally), enemy: five(s?.enemy), ban: (s?.ban || []).filter(ok), me: Math.min(4, Math.max(0, s?.me | 0)), sample: !!s?.sample};
+  return {ally: five(s?.ally), enemy: five(s?.enemy), ban: (s?.ban || []).filter(ok), me: Math.min(4, Math.max(0, s?.me | 0))};
 };
-try { const v = JSON.parse(localStorage.getItem(KEY)); if (v) S = clean(v); } catch {}
+try { const v = JSON.parse(localStorage.getItem(KEY)); if (v) S = Date.now() - v.at < FRESH ? clean(v) : {...EMPTY(), me: clean(v).me}; } catch {}   // draft match lama tidak dibawa, posisi tetap diingat
+try { localStorage.removeItem('racik-draft-1'); } catch {}
 view = S.me;
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
-const change = fn => { past.push(JSON.stringify(S)); if (past.length > 40) past.shift(); fn(); S.sample = false; save(); draw(); };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({...S, at: Date.now()})); } catch {} };
+const change = fn => { past.push(JSON.stringify(S)); if (past.length > 40) past.shift(); fn(); save(); draw(); };
 
 /* ---- potongan tampilan ---- */
 const sprite = (o, k) => { const n = o?.pos[k]; if (n == null) return '';
@@ -36,14 +37,14 @@ function drawTabs() {
 function drawDraft() {
   const side = t => S[t].map((k, i) => `<button class="slot ${k ? '' : 'empty'} ${t === 'ally' && i === S.me ? 'me' : ''}" data-slot="${t},${i}" aria-label="${t === 'ally' ? POS[i] : 'Musuh ' + (i + 1)}: ${k ? H[k].n : 'kosong'}">
     ${face(k)}<span class="nm">${k ? H[k].n : 'Pilih'}</span>${t === 'ally' ? `<span class="po">${i === S.me ? 'Kamu' : POS[i]}</span>` : ''}</button>`).join('');
-  const n = S.enemy.filter(Boolean).length, mine = S.ally[S.me];
+  const n = S.enemy.filter(Boolean).length, mine = S.ally[S.me], any = [...S.ally, ...S.enemy, ...S.ban].some(Boolean);
   $('#v-draft').innerHTML = `<div class="board">
-    <div class="side ally"><header><h1>Racik Draft</h1><span class="small">Data ${D.patch}</span></header><div class="five">${side('ally')}</div></div>
+    <div class="side ally"><header><h1>Racik Draft</h1>${any ? '<button class="txt" data-act="reset">Kosongkan</button>' : `<span class="small">Data ${D.patch}</span>`}</header><div class="five">${side('ally')}</div></div>
     <div class="side enemy"><header><h2>Tim musuh</h2><span class="small">${n}/5 terisi</span></header><div class="five">${side('enemy')}</div></div></div>
-    <div class="block">${S.sample ? '<p class="dim small" style="margin-bottom:14px">Ini contoh draft. Ketuk slot untuk mengganti, atau Kosongkan untuk mulai.</p>' : ''}
+    <div class="block">
       <h3>Posisi kamu</h3><div class="seg">${POS.map((p, i) => `<button data-me="${i}" class="${S.me === i ? 'on' : ''}" aria-pressed="${S.me === i}">${p}</button>`).join('')}</div>
-      <button class="go" data-tab="${mine ? 'item' : 'pick'}">${mine ? 'Lihat build ' + H[mine].n : 'Cari hero ' + POS[S.me] + ' terbaik'}</button>
-      <div class="acts"><button data-act="undo" ${past.length ? '' : 'disabled'}>Urungkan</button><button data-act="swap">Tukar tim</button><button data-act="copy">Salin</button><button data-act="reset">Kosongkan</button></div></div>
+      ${any ? `<button class="go" data-tab="${mine ? 'item' : 'pick'}">${mine ? 'Lihat build ' + H[mine].n : 'Cari hero ' + POS[S.me] + ' terbaik'}</button>` : '<button class="go" data-slot="enemy,0">Mulai isi hero musuh</button>'}
+      <div class="acts"><button data-act="undo" ${past.length ? '' : 'disabled'}>Urungkan</button><button data-act="swap">Tukar tim</button><button data-act="copy">Salin</button></div></div>
     <div class="block"><h3>Kena ban</h3><div class="bans">${S.ban.map(k => `<button data-unban="${k}" aria-label="Hapus ban ${H[k].n}">${face(k)}</button>`).join('')}<button class="add" data-slot="ban,0">Tambah ban</button></div></div>
     ${read()}
     <p class="block dim small">Counter hero dan item sebagian dirangkum dari <a href="https://dota2.fandom.com" target="_blank" rel="noopener">Dota 2 Wiki</a> (CC BY-SA). Data hero dan statistik dari OpenDota. Bukan produk resmi Valve.</p>`;
@@ -157,7 +158,7 @@ document.addEventListener('click', e => {
   else if (d.act === 'clear') { change(() => S[slot[0]][slot[1]] = null); drawPicker(); }
   else if (d.act === 'undo') { const v = past.pop(); if (v) { S = clean(JSON.parse(v)); save(); view = S.me; draw(); } }
   else if (d.act === 'swap') change(() => [S.ally, S.enemy] = [S.enemy, S.ally]);
-  else if (d.act === 'reset') { change(() => { S.ally = Array(5).fill(null); S.enemy = Array(5).fill(null); S.ban = []; }); $('#v-draft').scrollTop = 0; }
+  else if (d.act === 'reset') { change(() => { S.ally = Array(5).fill(null); S.enemy = Array(5).fill(null); S.ban = []; }); $('#v-draft').scrollTop = 0; toast('Draft dikosongkan. Urungkan kalau salah pencet'); }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
 const land = () => { if (wide.matches && tab === 'draft') { tab = S.ally[S.me] ? 'item' : 'pick'; drawTabs(); } };
