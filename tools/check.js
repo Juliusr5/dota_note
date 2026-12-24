@@ -1,7 +1,7 @@
 // Cek pengetahuan & engine: node tools/check.js
 const fs = require('fs'), path = require('path'), assert = require('assert');
 global.window = global;
-for (const f of ['data', 'knowledge', 'duel', 'natural', 'wiki', 'stats', 'engine']) (0, eval)(fs.readFileSync(path.join(__dirname, '../js', f + '.js'), 'utf8'));
+for (const f of ['data', 'knowledge', 'duel', 'natural', 'wiki', 'engine']) (0, eval)(fs.readFileSync(path.join(__dirname, '../js', f + '.js'), 'utf8'));
 const {H, picks, build, teamItems, item} = Engine, tags = new Set(Object.keys(KB.label).concat('slow sq buff mana tgt chan dot shred rng disp dis arm'.split(' ')));
 const bad = [];
 for (const k in DATA.heroes) if (!H[k]) bad.push('hero tanpa pengetahuan: ' + k);

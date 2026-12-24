@@ -1,6 +1,6 @@
 // Nomor versi diisi oleh tools/release.py. File ini berubah tiap rilis, jadi iPhone tahu ada versi baru.
-const V = '6', C = 'racik-' + V;
-const F = ['./', 'css/app.css', 'js/version.js', 'js/data.js', 'js/knowledge.js', 'js/duel.js', 'js/natural.js', 'js/wiki.js', 'js/sprites.js', 'js/stats.js', 'js/engine.js', 'js/app.js', 'manifest.webmanifest', 'assets/icon-180.png', 'assets/heroes.jpg', 'assets/items.jpg'];
+const V = '7', C = 'racik-' + V;
+const F = ['./', 'css/app.css', 'js/version.js', 'js/data.js', 'js/knowledge.js', 'js/duel.js', 'js/natural.js', 'js/wiki.js', 'js/sprites.js', 'js/engine.js', 'js/app.js', 'manifest.webmanifest', 'assets/icon-180.png', 'assets/heroes.jpg', 'assets/items.jpg'];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(F.map(u => new Request(u, {cache: 'reload'})))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil((async () => {
   const old = (await caches.keys()).filter(k => k.startsWith('racik-') && k !== C);
@@ -15,6 +15,8 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
   e.respondWith((async () => {
     const c = await caches.open(C), key = u.origin + u.pathname;
+    // Gambar dan font tidak berubah di dalam satu versi: langsung dari simpanan, tidak menunggu jaringan
+    if (/\.(jpg|png|woff2)$/.test(u.pathname)) { const hit = await c.match(key); if (hit) return hit; }
     try {
       const r = await fetch(u.href, {cache: 'no-cache'});
       if (r.ok) c.put(key, r.clone());

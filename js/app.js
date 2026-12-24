@@ -18,12 +18,23 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify({...S, at: D
 const change = fn => { past.push(JSON.stringify(S)); if (past.length > 40) past.shift(); const m = S.me; fn(); save(); if (S.me !== m || (S.me == null && !S.ally[view])) view = home(); draw(); };
 
 /* ---- potongan tampilan ---- */
+// Dua gambar besar (hero & item) dimuat sekali ke memori lalu dipakai semua ikon lewat variabel CSS.
+// Tanpa ini iPhone mengambil ulang gambarnya tiap layar berganti dan semua logo sempat hilang.
+const art = async (name, o) => {
+  let u = new URL(o.url, location.href).href;
+  try { const r = await fetch(u); if (r.ok) u = URL.createObjectURL(await r.blob()); } catch {}
+  const im = new Image(); im.src = u;
+  try { await im.decode(); } catch { u = new URL(o.url, location.href).href; im.src = u; }   // blob ditolak: pakai alamat aslinya
+  im.alt = ''; im.className = 'keep'; document.body.append(im);   // tetap terpasang supaya hasil decode tidak dibuang
+  document.documentElement.style.setProperty(name, `url("${u}")`);
+};
+art('--heroes', SPR.hero); art('--items', SPR.item);
 const sprite = (o, k) => { const n = o?.pos[k]; if (n == null) return '';
   const x = n % o.cols, y = Math.floor(n / o.cols);
-  return `background-image:url(${o.url});background-size:${o.cols * 100}% ${o.rows * 100}%;background-position:${o.cols > 1 ? x / (o.cols - 1) * 100 : 0}% ${o.rows > 1 ? y / (o.rows - 1) * 100 : 0}%`; };
+  return `background-size:${o.cols * 100}% ${o.rows * 100}%;background-position:${o.cols > 1 ? x / (o.cols - 1) * 100 : 0}% ${o.rows > 1 ? y / (o.rows - 1) * 100 : 0}%`; };
 const ini = n => n.split(/[\s-]+/).filter(w => /^[A-Z]/.test(w)).map(w => w[0]).join('').slice(0, 3);
 const face = k => { if (!k) return '<span class="face"></span>'; const s = sprite(SPR.hero, k); return `<span class="face ${SPR.hero.cols === 16 && SPR.hero.rows === 16 ? 'px' : ''}">${s ? `<i style="${s}"></i>` : `<b>${ini(H[k].n)}</b>`}</span>`; };
-const icon = (id, c = '') => { const s = sprite(SPR.item, id); return `<span class="itm ${c}" aria-hidden="true" style="${s}">${s ? '' : ini(D.items[id].n)}</span>`; };
+const icon = (id, c = '') => { const s = sprite(SPR.item, id); return `<span class="itm ${s ? 'has' : ''} ${c}" aria-hidden="true" style="${s}">${s ? '' : ini(D.items[id].n)}</span>`; };
 const nm = id => D.items[id].n;
 const minis = a => `<div class="mini">${a.map(h => h.h || h).map(h => `<button data-hero="${h.k}">${face(h.k)}${h.n}</button>`).join('')}</div>`;
 const cap = t => t ? t[0].toUpperCase() + t.slice(1) : '';
@@ -50,7 +61,7 @@ function drawDraft() {
     <div class="block"><h3>Kena ban</h3><div class="bans">${S.ban.map(k => `<button data-unban="${k}" aria-label="Hapus ban ${H[k].n}">${face(k)}</button>`).join('')}<button class="add" data-slot="ban,0">Tambah ban</button></div></div>
     ${read()}
     <div class="block"><h3>Versi ${VERSION.n}</h3><p class="dim small">Dibuat ${VERSION.at}</p><button class="more" style="width:100%;margin:10px 0 0" data-act="update">Cek versi terbaru</button></div>
-    <p class="block dim small">Counter hero dan item sebagian dirangkum dari <a href="https://dota2.fandom.com" target="_blank" rel="noopener">Dota 2 Wiki</a> (CC BY-SA). Data hero dan statistik dari OpenDota. Bukan produk resmi Valve.</p>`;
+    <p class="block dim small">Counter hero dan item sebagian dirangkum dari <a href="https://dota2.fandom.com" target="_blank" rel="noopener">Dota 2 Wiki</a> (CC BY-SA). Data hero dan item dari OpenDota. Bukan produk resmi Valve.</p>`;
 }
 function read() {
   const f = S.enemy.filter(Boolean).map(k => H[k]); if (!f.length) return '';

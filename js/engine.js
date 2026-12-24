@@ -14,7 +14,7 @@ window.Engine = (() => {
   for (const v in KB.nat) for (const c in KB.nat[v]) vote(c, v, 2, KB.nat[v][c]);
   for (const h of Object.values(H)) h.weak.forEach(c => vote(c, h.k, 1));
   for (const v in W) {
-    const t = (mine, his) => mine && his ? `${mine} menangkal ${his}` : mine ? `lewat ${mine}` : his ? `jawaban untuk ${his}` : '';
+    const t = mine => mine ? `wiki menyorot ${mine}` : 'tercatat sebagai counter di Dota 2 Wiki';
     W[v].bad.forEach(([c, a, b]) => vote(c, v, 1, t(a, b)));
     W[v].good.forEach(([l, a, b]) => vote(v, l, 1, t(a, b)));
   }
@@ -30,14 +30,6 @@ window.Engine = (() => {
   const list = ks => ks.filter(Boolean).map(k => H[k]);
 
   /* ---- Pick hero ---- */
-  // Statistik opsional (js/stats.js): m[a][b] = [main, menang] untuk hero a melawan b
-  function edge(a, b) {
-    const m = window.STATS?.m[a.id]?.[b.id];
-    if (!m || m[0] < 20) return 0;
-    const wr = id => { const t = Object.values(window.STATS.m[id] || {}).reduce((s, x) => [s[0] + x[0], s[1] + x[1]], [0, 0]); return t[0] ? t[1] / t[0] : .5; };
-    const expect = .5 + (wr(a.id) - wr(b.id)) / 2;
-    return ((m[1] + 200 * expect) / (m[0] + 200) - expect) * 100;   // diredam 200 match supaya sampel kecil tidak menipu
-  }
   function picks(draft, pos) {
     const foes = list(draft.enemy), pals = list(draft.ally.filter((k, i) => i !== pos - 1));
     const used = new Set([...draft.ally, ...draft.enemy, ...draft.ban].filter(Boolean));
@@ -59,7 +51,6 @@ window.Engine = (() => {
         if (up) add(up, because(c, e) ? `lawan ${e.n}: ${because(c, e)}` : `kuat lawan ${e.n}`);
         if (down) add(-down, because(e, c) ? `lemah ke ${e.n}: ${because(e, c)}` : `lemah ke ${e.n}`);
       }
-      for (const e of foes) { const d = edge(c, e); if (Math.abs(d) >= 2) add(Math.max(-1.5, Math.min(1.5, d * .4)), `data match: ${d > 0 ? '+' : ''}${d.toFixed(1)}% lawan ${e.n}`); }
       const rule = (rs, them, cap) => {
         const by = {};
         for (const [a, b, w, txt] of rs) {

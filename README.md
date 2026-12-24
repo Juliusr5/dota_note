@@ -19,14 +19,13 @@ Hosting lewat HTTPS (misalnya GitHub Pages: Settings → Pages → pilih branch)
 | `js/duel.js` | Item khusus per hero musuh, siapa yang beli, dan kenapa (tulisan tangan) |
 | `js/knowledge.js` | Posisi, sifat, dan build inti tiap hero, plus aturan umum (tulisan tangan) |
 | `js/wiki.js` | Daftar counter dari [Dota 2 Wiki](https://dota2.fandom.com), CC BY-SA |
-| `js/data.js`, `js/stats.js`, `js/sprites.js` | Data hero/item, statistik matchup OpenDota, gambar |
+| `js/data.js`, `js/sprites.js` | Data hero/item, gambar |
 
 ## Update saat ada patch
 ```
 python3 tools/build_data.py      # hero, item, harga
 python3 tools/build_sprites.py   # gambar (butuh pillow)
 python3 tools/fetch_wiki.py      # counter wiki, ability lama dibuang
-python3 tools/fetch_stats.py     # statistik, sekitar 3 menit
 python3 tools/release.py         # naikkan versi, wajib tiap perubahan
 node tools/check.js              # cek semua data dan aturan
 ```
