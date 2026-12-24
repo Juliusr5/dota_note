@@ -90,12 +90,15 @@ window.Engine = (() => {
   function role(h, pos) {
     const r = new Set();
     if (pos >= 4) { r.add('S'); if (has(h, 'T')) r.add('T'); return r; }
-    if (pos === 3) r.add('T');
+    // Offlane baru dihitung tanker kalau heronya memang tanker/inisiator, bukan carry yang dimainkan di offlane
+    if (pos === 3 && (has(h, 'T') || !(has(h, 'R') || has(h, 'C')))) r.add('T');
     if (has(h, 'R')) r.add('R'); else if (has(h, 'C')) r.add('C');
     if (!r.size) r.add(has(h, 'mg') ? 'C' : 'T');
     return r;
   }
+  const avoid = (h, k) => (KB.avoid[h.k] || '').split(' ').includes(k);
   function fits(it, h, pos) {
+    if (avoid(h, it.k)) return false;
     const only = KB.only[it.k]; if (only && !only.split(' ').includes(h.k)) return false;
     if (it.k === 'bm' && pos === 1 && !has(h, 'T')) return false;
     const r = role(h, pos), u = it.u, range = u.includes('M') ? h.melee : u.includes('G') ? !h.melee : true;
@@ -112,11 +115,13 @@ window.Engine = (() => {
     return {s, who: who.sort((a, b) => b[0] - a[0]).map(x => x[1])};
   }
   // Ilmu per hero (js/duel.js): item yang memang dibeli khusus lawan e, disaring sesuai hero & role pembeli
+  // Musuh yang satu spell targetnya memang menentukan nasib, jadi layak dilawan Linken
+  const KEYSPELL = new Set('doom_bringer batrider legion_commander beastmaster bane pudge lion shadow_shaman primal_beast necrolyte huskar razor winter_wyvern grimstroke spirit_breaker bloodseeker marci tiny night_stalker'.split(' '));
   function duel(h, pos, e) {
     const r = role(h, pos);
-    return (KB.duel[e.k] || []).map(([k, u, why], n) => ({k, id: item(k), u, why, e, w: (k === 'bkb' ? .7 : n ? Math.max(.8, 1.8 - n * .15) : 2.6) + (W[e.k]?.badItem.includes(item(k)) ? .3 : 0)})).filter(x => {
+    return (KB.duel[e.k] || []).map(([k, u, why], n) => ({k, id: item(k), u, why, e, w: (k === 'bkb' ? .7 : k === 'linken' && !KEYSPELL.has(e.k) ? .6 : n ? Math.max(.8, 1.8 - n * .15) : 2.6) + (W[e.k]?.badItem.includes(item(k)) ? .3 : 0)})).filter(x => {
       const only = KB.only[x.k]; if (only && !only.split(' ').includes(h.k)) return false;
-      if (x.k === 'bm' && pos === 1 && !has(h, 'T')) return false;
+      if (avoid(h, x.k) || (x.k === 'bm' && pos === 1 && !has(h, 'T'))) return false;
       const any = [...x.u].some(c => c === 'M' ? r.has('R') && h.melee : c === 'G' ? r.has('R') && !h.melee : r.has(c));
       return any && !(x.k === 'pike' && h.melee);
     });
@@ -196,13 +201,16 @@ window.Engine = (() => {
 
     // 2 item inti pertama dipertahankan, lalu item karena draft, lalu sisa inti
     const max = S ? 5 : 6, plan = [];
-    const clash = k => plan.includes(k) || (UP[k] || []).some(u => plan.includes(u)) ||
+    const same = KB.same.map(g => g.split(' ').map(item)), util = KB.util.split(' ').map(item);
+    const cap = S ? 9 : has(h, 'T') || pos === 3 && !has(h, 'R') ? 3 : has(h, 'R') ? 1 : 2;
+    const twin = k => same.some(g => g.includes(k) && plan.some(p => p !== k && g.includes(p) && !(core.includes(p) && core.includes(k))));
+    const clash = k => plan.includes(k) || twin(k) || (util.includes(k) && !core.includes(k) && plan.filter(p => util.includes(p)).length >= cap) || (UP[k] || []).some(u => plan.includes(u)) ||
       (['sange_and_yasha','kaya_and_sange','yasha_and_kaya'].includes(k) && plan.some(p => /_and_/.test(p)));
     const put = k => { if (!clash(k) && plan.length < max) plan.push(k); };
     core.slice(0, 2).forEach(put);
     sit.slice(0, S ? 2 : 3).forEach(x => put(x.id));
     core.slice(2).forEach(put); sit.slice(3).forEach(x => put(x.id));
-    if (plan.length < 4) (S ? ['glimmer_cape','force_staff','aghanims_shard','cyclone'] : ['black_king_bar','ultimate_scepter','shivas_guard']).forEach(put);
+    if (plan.length < 4) (S ? ['glimmer_cape','force_staff','aghanims_shard','cyclone'] : ['black_king_bar','ultimate_scepter','satanic','shivas_guard']).forEach(put);
     // Urutan beli: item inti pertama dulu, sisanya: penting karena draft lebih awal, mahal belakangan
     const late = new Set(KB.items.filter(i => i.late).map(i => item(i.k)));
     const rank = k => { const c = core.indexOf(k), x = sit.find(s => s.id === k);
@@ -229,7 +237,8 @@ window.Engine = (() => {
     const mid = plan.slice(0, 2).map(row), main = plan.slice(2, 4).map(row), end = plan.slice(4).map(row);
     if (gem) main.push(T('gem', 'kalau unggul, matikan permainan invis ' + names(inv)));
     const seen = new Set([...plan, ...plan.flatMap(k => Object.keys(UP).filter(u => UP[u].includes(k)))]);
-    const alt = sit.filter(x => !seen.has(x.id) && !clash(x.id)).slice(0, 5).map(x => row(x.id));
+    const alt = sit.filter(x => !seen.has(x.id)).slice(0, 5).map(x => { const g = same.find(g => g.includes(x.id) && plan.some(p => g.includes(p)));
+      return {...row(x.id), swap: g && plan.find(p => g.includes(p))}; });
     const tips = [];
     const pierce = cnt('bkb');
     if (plan.includes('black_king_bar') && pierce.length) tips.push(`BKB tidak menahan disable utama ${names(pierce)}. Jaga posisi, jangan andalkan BKB saja.`);
@@ -266,5 +275,5 @@ window.Engine = (() => {
     return {h: e, items: it.slice(0, 5).map(x => ({id: x.id, why: `${x.i.why} ${e.n}`, u: x.i.u})), weak: foesOf(e),
       strong: preyOf(e), pal: list(e.pal)};
   }
-  return {H, picks, build, share, teamItems, threat, cost, has, item, fits, duel, beats, because};
+  return {H, picks, build, share, teamItems, threat, cost, has, item, fits, duel, beats, because, same: KB.same};
 })();

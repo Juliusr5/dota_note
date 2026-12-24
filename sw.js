@@ -1,5 +1,5 @@
 // Nomor versi diisi oleh tools/release.py. File ini berubah tiap rilis, jadi iPhone tahu ada versi baru.
-const V = '5', C = 'racik-' + V;
+const V = '6', C = 'racik-' + V;
 const F = ['./', 'css/app.css', 'js/version.js', 'js/data.js', 'js/knowledge.js', 'js/duel.js', 'js/natural.js', 'js/wiki.js', 'js/sprites.js', 'js/stats.js', 'js/engine.js', 'js/app.js', 'manifest.webmanifest', 'assets/icon-180.png', 'assets/heroes.jpg', 'assets/items.jpg'];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(F.map(u => new Request(u, {cache: 'reload'})))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil((async () => {

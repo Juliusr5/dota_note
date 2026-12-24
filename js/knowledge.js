@@ -192,8 +192,25 @@ KB.syn = [
 KB.only = {
   bf:'antimage phantom_assassin juggernaut',
   rad:'spectre alchemist necrolyte skeleton_king abyssal_underlord naga_siren dragon_knight abaddon centaur',
+  orchid:'storm_spirit queenofpain puck void_spirit ember_spirit clinkz windrunner broodmother naga_siren furion obsidian_destroyer silencer weaver riki templar_assassin lone_druid tinker invoker leshrac death_prophet bloodseeker slark skywrath_mage arc_warden pugna',
+  bt:'clinkz windrunner broodmother naga_siren furion weaver riki templar_assassin lone_druid bloodseeker phantom_assassin drow_ranger arc_warden sniper',
   diff:'antimage phantom_lancer naga_siren riki slark ursa meepo spectre bloodseeker phantom_assassin'
 };
+/* Fungsi sama: cukup satu dalam satu build (kecuali memang dua-duanya build inti hero) */
+KB.same = ['linken lotus', 'orchid bt hex', 'vessel skadi crella', 'ghost eblade crella', 'manta eul lotus', 'mkb bt', 'silver khanda',
+  'mjol gleip bf rad', 'pipe shroud', 'force pike', 'halb ghost eblade', 'abyss hex', 'eul ww', 'aeon linken'];
+/* Item bertahan/utility. Hero right-click cukup satu, caster dua, supaya tetap punya damage. */
+KB.util = 'linken lotus halb bm eul ww force aeon shiva ghost crella pipe crim shroud vessel greaves solar glim atos';
+/* Item yang mubazir karena kit hero sendiri sudah melakukannya, atau tidak cocok dengan cara mainnya */
+KB.avoid = {
+  antimage:'lotus halb', life_stealer:'bkb manta lotus', slark:'manta lotus silver', juggernaut:'lotus', ursa:'lotus', phantom_lancer:'mjol null silver lotus',
+  naga_siren:'mjol lotus', terrorblade:'mjol bm lotus', chaos_knight:'mjol lotus', riki:'silver', clinkz:'silver', bounty_hunter:'silver', weaver:'silver',
+  templar_assassin:'silver', bristleback:'mkb silver abyss force null manta', huskar:'mkb silver manta', viper:'mkb silver', razor:'mkb', muerta:'mkb silver',
+  obsidian_destroyer:'mkb silver', medusa:'silver bm lotus', spectre:'mjol lotus', abaddon:'eul greaves', legion_commander:'eul manta', timbersaw:'',
+  tidehunter:'bkb', storm_spirit:'force', queenofpain:'force', puck:'force', ember_spirit:'force', void_spirit:'force', morphling:'lotus', meepo:'lotus mjol',
+  arc_warden:'lotus', gyrocopter:'lotus', night_stalker:'silver', nyx_assassin:'silver'
+};
+delete KB.avoid.timbersaw;
 KB.items = [
   {k:'bkb',u:'RCT',vs:{lock:1,sil:1.2,hex:1,mg:.7,root:.5},min:3.4,why:'kebal stun, silence, dan spell magic dari'},
   {k:'mkb',u:'R',vs:{eva:3.2},min:3,why:'pukulan tembus evasion/miss dari'},

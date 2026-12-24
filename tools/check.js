@@ -13,6 +13,7 @@ for (const h of Object.values(H)) {
   h.weak.forEach(x => H[x]?.weak.includes(h.k) && h.k < x && bad.push(`saling counter: ${h.k} <> ${x}`));
 }
 KB.items.forEach(i => { DATA.items[item(i.k)] || bad.push('item ' + i.k); i.ex?.split(' ').forEach(x => H[x] || bad.push('ex ' + x)); });
+for (const k in KB.avoid) { H[k] || bad.push('avoid ' + k); KB.avoid[k].split(' ').forEach(i => DATA.items[item(i)] || bad.push('avoid item ' + i)); }
 Object.values(KB.only).forEach(s => s.split(' ').forEach(x => H[x] || bad.push('only ' + x)));
 for (const v in KB.nat) for (const c in KB.nat[v]) { if (!H[v] || !H[c]) bad.push(`natural ${v}<${c}`); if (KB.nat[c]?.[v]) bad.push(`natural bolak-balik ${v} ${c}`); }
 for (const [c, v] of [['legion_commander', 'bristleback'], ['bristleback', 'riki'], ['earthshaker', 'phantom_lancer'], ['ancient_apparition', 'huskar'], ['antimage', 'medusa']])
@@ -28,6 +29,8 @@ for (let n = 0; n < 600; n++) {
     const b = build(d, p), all = b.phases.slice(2).flatMap(x => x[2].map(i => i.id));
     assert.equal(new Set(all).size, all.length, all.join());
     assert(all.length >= 4, b.h.k + ' ' + all);
+    for (const g of KB.same.map(g => g.split(' ').map(item))) { const x = all.filter(i => g.includes(i)); if (x.length > 1 && !x.every(i => b.h.core.includes(i))) assert.fail(`${b.h.k} pos ${p} dobel fungsi: ${x}`); }
+    if (b.h.k === 'antimage') assert(!all.includes('lotus_orb'), 'AM tidak butuh Lotus');
     assert(b.bag.end.length + b.bag.small.length <= 6, 'slot > 6 ' + b.h.k);
     for (const r of b.phases.flatMap(x => x[2])) if (r.sell?.some(k => all.includes(k) && b.bag.end.includes(k))) assert.fail('dijual tapi masih ada ' + b.h.k);
     const c = b.phases[0][2].reduce((t, i) => t + DATA.items[i.id].c * (i.q || 1), 0);

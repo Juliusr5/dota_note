@@ -70,6 +70,7 @@ function drawPick() {
 }
 const list = a => a.map(nm).join(' dan ');
 const slotNote = r => [r.from?.length && `<span class="sl">${list(r.from)} melebur ke item ini</span>`, r.eat && '<span class="sl">Slot penuh: jadikan Aghanim\'s Blessing, efeknya permanen dan slotnya kosong</span>',
+  r.swap && `<span class="sl out">Pilih salah satu: ini atau ${nm(r.swap)}, fungsinya mirip</span>`,
   r.sell?.length && `<span class="sl out">Slot penuh: jual ${list(r.sell)}</span>`].filter(Boolean).join('');
 const inventory = b => { const g = b.bag, cells = [...g.end, ...g.small].slice(0, 6);
   return `<section class="phase"><header><h2>6 slot akhirmu</h2><span class="dim small">Target late game</span></header><ul class="inv">${Array.from({length: 6}, (_, i) => cells[i] ? `<li>${icon(cells[i])}<span>${nm(cells[i])}</span></li>` : '<li><span class="itm"></span><span class="dim">Bebas</span></li>').join('')}</ul>
