@@ -144,3 +144,7 @@ input::placeholder{color:#cfc9bc}
 .rk{display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;padding:8px 0;align-items:center;line-height:1.25}
 a{color:inherit}
 .side .ver{margin-top:4px;opacity:.85}
+.isme{background:var(--gold);color:#201a08}
+/* Di mode Home Screen, iOS menghitung 100% tanpa tinggi status bar sehingga bawahnya kepotong; 100vh yang benar */
+@media(display-mode:standalone){html,body,#app{height:100vh}.sheet{bottom:auto;height:100vh}}
+@media(display-mode:standalone) and (min-width:900px){.sheet{height:92vh}}
